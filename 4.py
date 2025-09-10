@@ -1,55 +1,69 @@
 import numpy as np
 
-# Sigmoid activation and derivative
-def sigmoid(x): return 1/(1+np.exp(-x))
-def sigmoid_deriv(x): return x*(1-x)
+# Activation function (Sigmoid)
+def sigmoid(x):
+    return 1 / (1 + np.exp(-x))
 
-# Training data (XOR problem)
+# Derivative of Sigmoid
+def sigmoid_derivative(x):
+    return x * (1 - x)
+
+# Training dataset (XOR problem for simplicity)
 X = np.array([[0,0],
               [0,1],
               [1,0],
               [1,1]])
-y = np.array([[0],[1],[1],[0]])
 
-# Initialize weights and biases
-np.random.seed(42)
-W1 = np.random.rand(2,2)   # input -> hidden
-b1 = np.random.rand(1,2)
-W2 = np.random.rand(2,1)   # hidden -> output
-b2 = np.random.rand(1,1)
+# Labels
+y = np.array([[0],
+              [1],
+              [1],
+              [0]])
 
-# Hyperparameters
-epochs, lr = 10000, 0.5   # ✅ fixed order
+# Set seed for reproducibility
+np.random.seed(1)
 
-for epoch in range(1, epochs+1):
+# Initialize weights randomly
+input_layer_neurons = 2
+hidden_layer_neurons = 2
+output_neurons = 1
+
+weights_input_hidden = np.random.uniform(size=(input_layer_neurons, hidden_layer_neurons))
+weights_hidden_output = np.random.uniform(size=(hidden_layer_neurons, output_neurons))
+
+# Learning rate
+lr = 0.5
+
+# Train the network
+for epoch in range(10000):
     # Forward pass
-    z1 = np.dot(X, W1) + b1
-    a1 = sigmoid(z1)
-    z2 = np.dot(a1, W2) + b2
-    a2 = sigmoid(z2)
+    hidden_input = np.dot(X, weights_input_hidden)
+    hidden_output = sigmoid(hidden_input)   # a1
 
-    # Compute error
-    error = y - a2
-    loss = np.mean(np.square(error))
+    final_input = np.dot(hidden_output, weights_hidden_output)
+    final_output = sigmoid(final_input)     # a2
+
+    # Error
+    error = y - final_output
+    loss = np.mean(np.square(error))   # MSE loss
 
     # Backpropagation
-    d2 = error * sigmoid_deriv(a2)
-    d1 = np.dot(d2, W2.T) * sigmoid_deriv(a1)
+    d_output = error * sigmoid_derivative(final_output)
+    error_hidden = d_output.dot(weights_hidden_output.T)
+    d_hidden = error_hidden * sigmoid_derivative(hidden_output)
 
     # Update weights
-    W2 += np.dot(a1.T, d2) * lr
-    b2 += np.sum(d2, axis=0, keepdims=True) * lr
-    W1 += np.dot(X.T, d1) * lr
-    b1 += np.sum(d1, axis=0, keepdims=True) * lr
+    weights_hidden_output += hidden_output.T.dot(d_output) * lr
+    weights_input_hidden += X.T.dot(d_hidden) * lr
 
-    # Print progress every 1000 epochs
+    # Debug print every 1000 epochs (and at epoch 1)
     if epoch % 1000 == 0 or epoch == 1:
         print(f"\nEpoch {epoch}")
-        print("Hidden layer output:\n", a1)
-        print("Final output:\n", a2)
+        print("Hidden layer output (a1):\n", hidden_output)
+        print("Final output (a2):\n", final_output)
         print("Error:\n", error)
         print("Loss:", loss)
 
-# Final predictions
-print("\nFinal Predictions:")
-print((a2))
+# Test
+print("\nPredicted Output after training:")
+print(final_output)
